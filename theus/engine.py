@@ -585,8 +585,21 @@ class TheusEngine:
                         if curr_val is not None:
                             model_cls = type(curr_val)
                             native_proxy = data[core_key]
+                            # [INC-031 Fix C] Use dict() to fully materialise all keys committed via
+                            # partial CAS merges.  SupervisorProxy.items() only exposes keys present
+                            # in the initial snapshot; keys merged into the Rust state via a partial
+                            # domain dict (e.g. only `active_experiment_episode_idx`) are invisible
+                            # through .items() but ARE accessible by direct key lookup.
+                            # dict() forces a complete key enumeration from the Rust proxy and is safe
+                            # here because this is a read-only sync path — it does NOT feed into
+                            # pending_data for CAS, so there is no risk of reintroducing the O(N²)
+                            # CoW issue described in INC-030.
+                            try:
+                                full_proxy = dict(native_proxy)
+                            except Exception:
+                                full_proxy = {k: v for k, v in native_proxy.items()}
                             raw_proxy = {
-                                k: v for k, v in native_proxy.items()
+                                k: v for k, v in full_proxy.items()
                                 if not k.startswith("_") and k not in ("transaction", "inner", "target")
                             }
                             clean_proxy = raw_proxy

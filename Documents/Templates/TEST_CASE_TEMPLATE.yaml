@@ -1,0 +1,60 @@
+# ==============================================================================
+# Theus Standard Test Case Template (YAML Specification)
+# Bắt buộc bao phủ 4 Scenario Classes: Happy, Related, Edge, Conflict
+# Không chấp nhận kết quả Pass/Fail định tính - Bắt buộc đo lường định lượng
+# ==============================================================================
+
+test_id: "TC-<SUBSYSTEM>-<SCENARIO_CLASS>-<NUM>" # Ví dụ: TC-TX-EDGE-003
+requirement_id: "REQ-<MODULE>-<NUM>"             # Ví dụ: REQ-TX-014
+adr_id: "ADR-<MODULE>-<NUM>"                     # Ví dụ: ADR-TX-002
+feature_id: "<module>.<feature>"                 # Ví dụ: transaction.rollback
+
+# Class phân loại kịch bản (Bắt buộc 1 trong 4):
+# - happy: Luồng chuẩn, dữ liệu hợp lệ lý tưởng
+# - related: Tác động phụ tới các zone/subsystem lân cận (vd: ảnh hưởng tới SIGNAL, META)
+# - edge: Giá trị biên, rỗng, cực đại, timeout, race condition
+# - conflict: Xung đột tài nguyên, vi phạm OCC, rollback, invalid state transition
+scenario_class: "edge"
+
+target:
+  module: "<target_module>"                      # Ví dụ: theus.engine / theus_core::structures
+  function: "<target_function>"                  # Ví dụ: rollback / deep_merge_cow
+  file: "<path_to_source_file>"                  # Ví dụ: src/structures.rs
+
+preconditions:
+  state: "active"
+  active_transactions: 1
+  zone_configuration: "DATA"
+
+input:
+  operation: "rollback"
+  parameters:
+    transaction_id: "tx-test-01"
+    force: false
+
+expected:
+  # Các giá trị kỳ vọng có thể đo lường được
+  transaction_state: "aborted"
+  committed_records: 0
+  pending_records: 0
+  latency_us: 100 # Microseconds threshold nếu test perf
+
+assertions:
+  # Biểu thức kiểm tra tính đúng đắn (Evaluation logic)
+  - "actual.transaction_state == expected.transaction_state"
+  - "actual.committed_records == expected.committed_records"
+  - "actual.pending_records == expected.pending_records"
+  - "actual.latency_us < expected.latency_us"
+
+evidence:
+  # Dữ liệu/Log chứng minh bắt buộc phải trích xuất từ execution thực tế
+  - "transaction_state_before"
+  - "transaction_state_after"
+  - "database_record_count"
+  - "benchmark_profiling_output"
+
+# Trạng thái ban đầu luôn là pending. Chỉ chuyển sang pass khi có Verification Report đối chiếu.
+status: "pending" # pending | pass | fail | blocked | invalid
+verified_by_agent: null
+verified_at: null
+

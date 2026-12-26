@@ -1,0 +1,40 @@
+project:
+  name: THEUS
+  version: v3.0.23
+  target_version: v3.0.28
+
+workflow:
+  current_stage: implementation
+  current_task: TASK-INC-030-LEVER2-3
+
+approval:
+  status: approved
+  approval_id: APR-INC-030-FIX
+  approved_by: human_architect
+
+references:
+  requirement: REQ-CORE-PERF-001
+  specification: SPEC-STATE-UPDATE-O1
+  adr: ADR-014-IMMUTABLE-COW-OPTIMIZATION
+  incident: INC-030
+
+execution:
+  status: in_progress
+  completed_steps:
+    - root_cause_analysis
+    - handoff_protocol_redesign_inc032
+  pending_steps:
+    - optimize_sync_registry_from_core  # Lever 2: theus/engine.py
+    - optimize_deep_merge_cow_rust      # Lever 3: src/structures.rs
+    - local_ci_perf_verification        # python scripts/Local_CI.py perf
+    - independent_verification_report
+
+restrictions:
+  - no_unapproved_feature
+  - no_architecture_change
+  - no_public_api_change
+  - no_full_hashmap_clone_per_commit    # State::update must be O(delta_size * log N)
+  - no_direct_state_mutation_without_proxy
+
+last_verified_commit: v3.0.23-release
+
